@@ -1,0 +1,52 @@
+// A line may contain commands separated by semicolons, with an optional final semicolon.
+line = {
+    SOI
+    ~ spacing*
+    ~ (command ~ (spacing* ~ ";" ~ spacing* ~ command)* ~ (spacing* ~ ";")?)?
+    ~ spacing*
+    ~ EOI
+}
+
+// A command is made of words, quoted strings, assignments, and redirection operators.
+command = {
+    token ~ (spacing* ~ token)*
+}
+
+// Check operators and assignments before ordinary words.
+token = {
+    stderr_redirect
+    | stdout_redirect
+    | assignment
+    | double_quoted
+    | single_quoted
+    | word
+}
+
+stderr_redirect = @{ "2>" }
+stdout_redirect = @{ ">" }
+
+// Parse a variable assignment as one token, including quoted values with spaces.
+assignment = {
+    identifier ~ "=" ~ (double_quoted | single_quoted | word)?
+}
+
+// Variable names begin with a letter or underscore.
+identifier = @{
+    (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")*
+}
+
+// Double quotes allow escaped characters; single quotes preserve their contents.
+double_quoted = @{
+    "\"" ~ ("\\" ~ ANY | !"\"" ~ ANY)* ~ "\""
+}
+
+single_quoted = @{
+    "'" ~ (!"'" ~ ANY)* ~ "'"
+}
+
+// Unquoted words end at whitespace, quotes, semicolons, or redirection operators.
+word = @{
+    (!(" " | "\t" | "\r" | "\n" | ";" | ">" | "\"" | "'") ~ ANY)+
+}
+
+spacing = _{ " " | "\t" }
